@@ -1,0 +1,273 @@
+{
+  "id": "hbctvow",
+  "name": "FMCG Distributor Scheme Claim & Credit-Note Auditor",
+  "blocks": [
+    {
+      "id": "5rhj339",
+      "type": "document",
+      "title": "Document 1",
+      "expected": "FMCG scheme claim packet",
+      "verify": true,
+      "onMismatch": "stop",
+      "sample": null,
+      "fileName": "Synthetic FMCG Claim Packet (Clean Pass).pdf",
+      "after": []
+    },
+    {
+      "id": "2c37gwz",
+      "type": "classify",
+      "title": "Scheme Claim Packet Check",
+      "doc": "5rhj339",
+      "pages": {
+        "mode": "all",
+        "list": ""
+      },
+      "labels": [
+        "scheme_claim_packet",
+        "wrong_document",
+        "unreadable_scan"
+      ],
+      "when": null,
+      "after": [
+        "5rhj339"
+      ],
+      "descriptions": [
+        "FMCG distributor scheme circular, claim form, or tax invoice",
+        "Unrelated file such as PAN card, HR letter, or memo",
+        "Blurry, cropped, or illegible scan"
+      ]
+    },
+    {
+      "id": "k8issqa",
+      "type": "extract",
+      "title": "Extract Scheme & Invoice Fields",
+      "doc": "5rhj339",
+      "pages": {
+        "mode": "all",
+        "list": ""
+      },
+      "fields": [
+        {
+          "key": "has_all_3_docs",
+          "kind": "bool",
+          "hint": "True only if Scheme Circular, Claim Form, and Tax Invoice are all present"
+        },
+        {
+          "key": "scheme_code",
+          "kind": "str",
+          "hint": "Scheme Circular and Claim Form header"
+        },
+        {
+          "key": "valid_from",
+          "kind": "date",
+          "hint": "Scheme Circular validity start date"
+        },
+        {
+          "key": "valid_to",
+          "kind": "date",
+          "hint": "Scheme Circular validity end date"
+        },
+        {
+          "key": "claim_deadline",
+          "kind": "date",
+          "hint": "Scheme Circular last date to file claim"
+        },
+        {
+          "key": "invoice_date",
+          "kind": "date",
+          "hint": "Tax Invoice date"
+        },
+        {
+          "key": "claim_date",
+          "kind": "date",
+          "hint": "Distributor Claim Form submission date"
+        },
+        {
+          "key": "claim_distributor_gstin",
+          "kind": "str",
+          "hint": "GSTIN on the Distributor Claim Form"
+        },
+        {
+          "key": "invoice_buyer_gstin",
+          "kind": "str",
+          "hint": "Buyer/Recipient GSTIN on the Tax Invoice"
+        },
+        {
+          "key": "eligible_cartons",
+          "kind": "num",
+          "hint": "Total eligible SKU cartons on invoice (convert boxes/pieces; exclude free goods)"
+        },
+        {
+          "key": "min_cartons_slab",
+          "kind": "num",
+          "hint": "Minimum cartons required in Scheme Circular"
+        },
+        {
+          "key": "eligible_taxable_base",
+          "kind": "num",
+          "hint": "Taxable value of eligible SKUs before GST"
+        },
+        {
+          "key": "max_discount_pct",
+          "kind": "num",
+          "hint": "Maximum discount % allowed in Scheme Circular"
+        },
+        {
+          "key": "claimed_amount",
+          "kind": "num",
+          "hint": "Rupee discount/credit amount claimed on Claim Form"
+        },
+        {
+          "key": "authorized_stamp_or_esign",
+          "kind": "bool",
+          "hint": "Physical distributor stamp OR digital signature present"
+        },
+        {
+          "key": "readability_or_override_flag",
+          "kind": "bool",
+          "hint": "True if scan is blurry or has handwritten edits/overrides"
+        }
+      ],
+      "when": null,
+      "after": [
+        "2c37gwz"
+      ]
+    },
+    {
+      "id": "v2t5e57",
+      "type": "check",
+      "title": "Rupee Discount Cap Check",
+      "rules": [
+        {
+          "id": "6hal0bg",
+          "field": "k8issqa.claimed_amount",
+          "op": "at_most",
+          "value": "",
+          "value2": "",
+          "other": "k8issqa.eligible_taxable_base",
+          "severity": "fail"
+        },
+        {
+          "id": "rkbgmal",
+          "field": "k8issqa.has_all_3_docs",
+          "op": "equals",
+          "value": "true",
+          "value2": "",
+          "other": "",
+          "severity": "flag"
+        },
+        {
+          "id": "4uvmseo",
+          "field": "k8issqa.claim_distributor_gstin",
+          "op": "equals",
+          "value": "36AABCS1234F1Z5",
+          "value2": "",
+          "other": "",
+          "severity": "fail"
+        },
+        {
+          "id": "rvv06jq",
+          "field": "k8issqa.eligible_cartons",
+          "op": "at_least",
+          "value": "",
+          "value2": "",
+          "other": "k8issqa.min_cartons_slab",
+          "severity": "fail"
+        },
+        {
+          "id": "zo2lm6s",
+          "field": "k8issqa.authorized_stamp_or_esign",
+          "op": "equals",
+          "value": "true",
+          "value2": "",
+          "other": "",
+          "severity": "fail"
+        },
+        {
+          "id": "63bmty4",
+          "field": "",
+          "op": "group",
+          "value": "",
+          "value2": "",
+          "other": "",
+          "severity": "fail",
+          "mode": "all",
+          "items": [
+            {
+              "id": "xialx6z",
+              "field": "k8issqa.invoice_date",
+              "op": "before",
+              "value": "",
+              "value2": "",
+              "other": "k8issqa.valid_to",
+              "severity": "fail"
+            },
+            {
+              "id": "394o8rd",
+              "field": "k8issqa.invoice_date",
+              "op": "after",
+              "value": "",
+              "value2": "",
+              "other": "k8issqa.valid_from",
+              "severity": "fail"
+            },
+            {
+              "id": "ykf62el",
+              "field": "k8issqa.claim_date",
+              "op": "before",
+              "value": "",
+              "value2": "",
+              "other": "k8issqa.claim_deadline",
+              "severity": "fail"
+            }
+          ]
+        },
+        {
+          "id": "360ybre",
+          "field": "",
+          "op": "group",
+          "value": "",
+          "value2": "",
+          "other": "",
+          "severity": "fail",
+          "mode": "all",
+          "items": [
+            {
+              "id": "ypww3lg",
+              "field": "k8issqa.readability_or_override_flag",
+              "op": "equals",
+              "value": "false",
+              "value2": "",
+              "other": "",
+              "severity": "fail"
+            },
+            {
+              "id": "4dya7x5",
+              "field": "k8issqa.has_all_3_docs",
+              "op": "equals",
+              "value": "true",
+              "value2": "",
+              "other": "",
+              "severity": "fail"
+            }
+          ]
+        }
+      ],
+      "when": null,
+      "after": [
+        "k8issqa"
+      ]
+    },
+    {
+      "id": "2ut6zyx",
+      "type": "review",
+      "title": "Review 1",
+      "instruction": "Verify GSTINs, carton counts after unit conversion, discount cap vs. taxable base, and stamp/e-sign before approving.",
+      "editable": true,
+      "when": null,
+      "after": [
+        "v2t5e57"
+      ]
+    }
+  ]
+}
